@@ -7,7 +7,7 @@
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => [...r.querySelectorAll(s)];
   const esc = (v) => String(v ?? '').replace(/[&<>"'`]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;', '`': '&#96;' }[c]));
-  const safeUrl = (u) => (/^(https?:\/\/|\/uploads\/)/i.test(String(u || '')) ? String(u) : '');
+  const safeUrl = (u) => (/^(https?:\/\/|\/uploads\/|\/certs\/)/i.test(String(u || '')) ? String(u) : '');
 
   // [key, label, type, required, hint, full]
   const PROFILE_FIELDS = [

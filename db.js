@@ -7,7 +7,7 @@ const path = require('path');
 const fs = require('fs');
 const { DatabaseSync } = require('node:sqlite');
 
-const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, 'data');
+const DATA_DIR = process.env.DATA_DIR || (process.env.VERCEL ? '/tmp/portfolio-data' : path.join(__dirname, 'data'));
 fs.mkdirSync(DATA_DIR, { recursive: true });
 
 const db = new DatabaseSync(path.join(DATA_DIR, 'portfolio.db'));
@@ -125,7 +125,7 @@ function seed() {
       current_year: '3rd Year',
       photo: '',
       resume_url: '',
-      github: '',
+      github: 'https://github.com/armuripradeep657',
       linkedin: '',
       instagram: '',
       leetcode: '',
@@ -157,35 +157,113 @@ function seed() {
     skills.forEach(([name, category, level], i) => insert('skills', { name, category, level, sort_order: i + 1 }));
 
     insert('projects', {
-      title: 'Java-Based Campus Placement Management System',
+      title: 'SIMATS Campus Placement Management System',
       description:
-        'Developed a placement management portal for student registration, company management, and recruitment tracking.\nImplemented role-based authentication, student profile management, and placement analytics.\nIntegrated Java backend with database connectivity for efficient data management.',
-      tech: 'Java, MySQL, JDBC, Role-Based Auth, Analytics',
-      image: '', github_url: '', live_url: '', featured: 1, sort_order: 1,
+        'Full-stack placement portal for student registration, company management, and recruitment tracking.\nImplemented role-based authentication, student profile management, and placement analytics.',
+      tech: 'TypeScript, React, Database, Role-Based Auth, Vercel',
+      image: '',
+      github_url: 'https://github.com/armuripradeep657/campus-placement-management',
+      live_url: 'https://campus-placement-management-psi.vercel.app/',
+      featured: 1, sort_order: 1,
+    });
+
+    insert('projects', {
+      title: 'FoodBridge AI — Surplus Food Redistribution',
+      description:
+        'Enterprise AI-powered surplus food donation and NGO redistribution platform.\nConnects restaurants and donors to local NGOs using Haversine geospatial matching and AI microbiological expiry prediction.',
+      tech: 'Next.js, TypeScript, Predictive AI, Tailwind CSS, GitHub Pages',
+      image: '',
+      github_url: 'https://github.com/armuripradeep657/foodbridge-ai',
+      live_url: 'https://armuripradeep657.github.io/foodbridge-ai/',
+      featured: 1, sort_order: 2,
+    });
+
+    insert('projects', {
+      title: 'Grand Stay — Hotel Booking Web App',
+      description:
+        'Interactive hotel room reservation and hospitality booking platform with room browsing, booking workflows, and responsive UI.',
+      tech: 'TypeScript, React, Web App, Vercel',
+      image: '',
+      github_url: 'https://github.com/armuripradeep657/Hotel-booking',
+      live_url: 'https://hotel-booking-grand-stay.vercel.app/',
+      featured: 1, sort_order: 3,
+    });
+
+    insert('projects', {
+      title: 'Usha Cement Work — Billing & Business Management',
+      description:
+        'Production billing and business management web application built for tracking orders, invoices, customers, and daily operations.',
+      tech: 'TypeScript, React, Billing System, Vercel',
+      image: '',
+      github_url: 'https://github.com/armuripradeep657/Usha',
+      live_url: 'https://ushacementwork-ucw.vercel.app/',
+      featured: 0, sort_order: 4,
+    });
+
+    insert('projects', {
+      title: 'Sri Lakshmi Penchil Narasimha Swamy Cement Work',
+      description:
+        'Dedicated digital billing and business management web portal for managing cement work estimates, billing records, and client workflows.',
+      tech: 'TypeScript, React, Invoicing, Vercel',
+      image: '',
+      github_url: 'https://github.com/armuripradeep657/Sri-Lakshmi-Penchil-Narasimha-Swamy-Cement-Work-',
+      live_url: 'https://slpnscw-slp-bill-1072.vercel.app/',
+      featured: 0, sort_order: 5,
+    });
+
+    insert('projects', {
+      title: 'Campus Placement Allocation Portal',
+      description:
+        'Interactive campus placement allocation platform streamlining student placement matching, recruitment schedules, and status tracking.',
+      tech: 'TypeScript, React, Placement Allocation, Vercel',
+      image: '',
+      github_url: 'https://github.com/armuripradeep657/campus-placement-management-system',
+      live_url: 'https://campus-placement-management-system-olive.vercel.app/',
+      featured: 0, sort_order: 6,
     });
 
     insert('projects', {
       title: 'Intelligent Student Course Registration Using Relation',
       description:
-        'Designed a web-based intelligent course registration system with prerequisite verification and timetable conflict detection.\nImplemented relation matrix and graph-based course dependency analysis for personalized course recommendations.\nIntegrated automated credit validation and academic planning features.',
-      tech: 'HTML, CSS, JavaScript, Graph Algorithms, Relation Matrix',
-      image: '', github_url: '', live_url: '', featured: 1, sort_order: 2,
+        'Web-based intelligent course registration system with prerequisite verification and timetable conflict detection.\nImplemented relation matrix and graph-based course dependency analysis for personalized course recommendations.',
+      tech: 'TypeScript, Graph Algorithms, Relation Matrix, Web UI',
+      image: '',
+      github_url: 'https://github.com/armuripradeep657/Student-course-registration',
+      live_url: '',
+      featured: 0, sort_order: 7,
     });
 
     insert('projects', {
       title: 'Hostel Allocation Management System',
       description:
-        'Developed a hostel room allocation system for efficient room assignment and student accommodation management.\nImplemented room availability tracking, allocation management, and administrative controls.',
-      tech: 'Java, Database, Web UI, Admin Controls',
-      image: '', github_url: '', live_url: '', featured: 0, sort_order: 3,
+        'Hostel room allocation system for efficient room assignment, room availability tracking, student accommodation management, and administrative controls.',
+      tech: 'TypeScript, Database, Allocation Engine, Admin Controls',
+      image: '',
+      github_url: 'https://github.com/armuripradeep657/HOSTEL-ALLOCATION',
+      live_url: '',
+      featured: 0, sort_order: 8,
     });
 
     insert('projects', {
-      title: 'Secure Personal Portfolio (Full-Stack)',
+      title: 'SmartFleet — Intelligent Vehicle Booking System',
       description:
-        'A full-stack, database-driven portfolio with an owner-only admin CMS, JWT authentication, bcrypt password hashing, SQLite storage, live PDF resume generation, secure file uploads and custom animations — responsive on every device.',
-      tech: 'Node.js, Express, SQLite, PDFKit, JavaScript, Security',
-      image: '', github_url: '', live_url: '', featured: 0, sort_order: 4,
+        'Intelligent vehicle rental and reservation management system featuring AI recommendations, predictive maintenance, GPS tracking, and dynamic pricing.',
+      tech: 'C++, TypeScript, AI Recommendation, Dynamic Pricing',
+      image: '',
+      github_url: 'https://github.com/armuripradeep657/Vehicle-Booking-System',
+      live_url: '',
+      featured: 0, sort_order: 9,
+    });
+
+    insert('projects', {
+      title: 'REDFORGE — LLM-Driven Red-Teaming Generator',
+      description:
+        'LLM-driven synthetic attack scenario generator designed for automated AI red-teaming and security evaluation workflows.',
+      tech: 'TypeScript, LLMs, AI Security, Red-Teaming',
+      image: '',
+      github_url: 'https://github.com/armuripradeep657/redforge',
+      live_url: '',
+      featured: 0, sort_order: 10,
     });
 
     insert('certifications', {
@@ -196,7 +274,33 @@ function seed() {
       details:
         '12-week course funded by MoE, Govt. of India. Consolidated score 61% (Assignments 23.75/25, Proctored exam 37.5/75). 4 credits recommended.',
       credential_id: 'NPTEL26CS37S1151500593',
-      file_url: '', image: '', sort_order: 1,
+      file_url: '/certs/nptel-iot-elite.pdf', image: '', sort_order: 1,
+    });
+
+    insert('certifications', {
+      title: 'Vibeathon — VelTech CyberCatalyst 2026',
+      issuer: 'Vel Tech University · Dept. of CSE (Cyber Security), SoC',
+      date: '12 – 13 Feb 2026',
+      badge: 'National Conclave',
+      details:
+        'Certificate of Participation for actively participating in VIBEATHON as part of VelTech CyberCatalyst 2026, a National Level Academia-Industry Conclave in Chennai.',
+      credential_id: '',
+      file_url: '/certs/vibeathon-cybercatalyst-2026.jpg',
+      image: '/certs/vibeathon-cybercatalyst-2026.jpg',
+      sort_order: 2,
+    });
+
+    insert('certifications', {
+      title: 'Hardware Hackathon 3.0',
+      issuer: 'Prathyusha Engineering College · Dept. of ECE (IEEE / GDG)',
+      date: '06 Mar 2026',
+      badge: 'Hackathon',
+      details:
+        'Certificate of Participation for active participation in Hardware Hackathon 3.0 held at Prathyusha Engineering College (Autonomous, NAAC A Grade).',
+      credential_id: '',
+      file_url: '/certs/hardware-hackathon-3.jpg',
+      image: '/certs/hardware-hackathon-3.jpg',
+      sort_order: 3,
     });
 
     insert('certifications', {
@@ -207,18 +311,7 @@ function seed() {
       details:
         'Hands-on foundations in ethical hacking, vulnerability assessment, network security fundamentals, and secure software practices.',
       credential_id: '',
-      file_url: '', image: '', sort_order: 2,
-    });
-
-    insert('certifications', {
-      title: 'Hackathon Participation',
-      issuer: 'Inter-College Technical Hackathon',
-      date: '2025 – 2026',
-      badge: 'Participant',
-      details:
-        'Collaborated under tight deadlines to ideate, build, and pitch working software prototypes addressing real-world challenges.',
-      credential_id: '',
-      file_url: '', image: '', sort_order: 3,
+      file_url: '', image: '', sort_order: 4,
     });
 
     insert('achievements', {
@@ -227,7 +320,40 @@ function seed() {
       date: '03 Jul 2024',
       details:
         'Awarded a Certificate of Participation for actively participating in the seminar on integrating solar energy into rural development.',
-      file_url: '', sort_order: 1,
+      file_url: '/certs/simats-solar-seminar.pdf', image: '', sort_order: 1,
+    });
+
+    insert('achievements', {
+      title: 'International Day for the Preservation of Ozone Layer — Quiz (100%)',
+      organizer: 'Government Degree College, Jaggampeta · Dept. of Chemistry',
+      date: '16 Sep 2025',
+      details:
+        'Participated in the online quiz on "International Day for the Preservation of Ozone Layer" and secured 100% marks. Certificate ID: KGUNMK-CE000225.',
+      file_url: '/certs/ozone-layer-quiz-100.jpg',
+      image: '/certs/ozone-layer-quiz-100.jpg',
+      sort_order: 2,
+    });
+
+    insert('achievements', {
+      title: 'Antariksh Challenge: Exploring Space Knowledge',
+      organizer: 'PVKN Government College (A), Chittoor · Dept. of Physics & Electronics',
+      date: '23 Aug 2025',
+      details:
+        'Successfully completed the National Level Online Quiz on "Antariksh Challenge: Exploring Space Knowledge" in celebration of National Space Day.',
+      file_url: '/certs/antariksh-space-challenge.jpg',
+      image: '/certs/antariksh-space-challenge.jpg',
+      sort_order: 3,
+    });
+
+    insert('achievements', {
+      title: 'Quiz on the Income Tax Act, 2025',
+      organizer: 'Income Tax Department (CBDT, New Delhi) · MyGov',
+      date: '2025',
+      details:
+        'Certificate of Participation from the Directorate of Income Tax (CBDT) & MyGov for awareness on simplified provisions, taxpayer-friendly measures, and key reforms under the Income Tax Act, 2025.',
+      file_url: '/certs/income-tax-act-2025.jpg',
+      image: '/certs/income-tax-act-2025.jpg',
+      sort_order: 4,
     });
 
     db.prepare("INSERT INTO meta (key, value) VALUES ('seeded', ?)").run(new Date().toISOString());

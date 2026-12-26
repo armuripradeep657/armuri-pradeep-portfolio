@@ -15,7 +15,7 @@ const {
 } = require('./db');
 const { streamResumePdf } = require('./resume-pdf');
 
-const PROD = process.env.NODE_ENV === 'production';
+const PROD = process.env.NODE_ENV === 'production' || Boolean(process.env.VERCEL);
 const PORT = Number(process.env.PORT) || 3000;
 const UPLOAD_DIR = process.env.UPLOAD_DIR || path.join(DATA_DIR, 'uploads');
 const PUBLIC_DIR = path.join(__dirname, 'public');
@@ -59,7 +59,7 @@ function clean(field, value) {
     return Math.max(-100000, Math.min(100000, n));
   }
   const s = String(value ?? '').trim().slice(0, LONG_FIELDS.has(field) ? 6000 : 500);
-  if (URL_FIELDS.has(field) && s && !/^(https:\/\/|http:\/\/|\/uploads\/[a-f0-9]{32}\.(jpg|png|webp|gif|pdf)$)/i.test(s)) {
+  if (URL_FIELDS.has(field) && s && !/^(https:\/\/|http:\/\/|\/uploads\/[a-f0-9]{32}\.(jpg|png|webp|gif|pdf)$|\/certs\/[a-z0-9._-]+\.(jpg|png|webp|gif|pdf)$)/i.test(s)) {
     throw new Error(`"${field}" must be a link starting with https:// or an uploaded file`);
   }
   return s;
@@ -80,10 +80,21 @@ const getAllContent = () => {
 /* ------------------------------------------------------------------ app */
 const app = express();
 app.disable('x-powered-by');
-if (process.env.TRUST_PROXY) app.set('trust proxy', 1);
+if (process.env.TRUST_PROXY || process.env.VERCEL) app.set('trust proxy', 1);
 
-// Uploaded files: served before global CSP so the browser PDF viewer works.
-// Only magic-byte-verified JPG/PNG/WEBP/GIF/PDF can ever exist here.
+// Uploaded files & pre-bundled certificates: served before global CSP so the browser PDF viewer works.
+app.use(
+  '/certs',
+  express.static(path.join(PUBLIC_DIR, 'certs'), {
+    index: false,
+    dotfiles: 'deny',
+    maxAge: '7d',
+    setHeaders: (res) => {
+      res.set('X-Content-Type-Options', 'nosniff');
+      res.set('Cross-Origin-Resource-Policy', 'same-origin');
+    },
+  }),
+);
 app.use(
   '/uploads',
   express.static(UPLOAD_DIR, {
@@ -558,7 +569,11 @@ app.use((err, req, res, next) => {
   res.status(500).json({ error: 'Server error' });
 });
 
-app.listen(PORT, () => {
-  console.log(`\n  Portfolio running  ->  http://localhost:${PORT}`);
-  console.log(`  Admin panel        ->  http://localhost:${PORT}/admin\n`);
-});
+if (require.main === module) {
+  app.listen(PORT, () => {
+    console.log(`\n  Portfolio running  ->  http://localhost:${PORT}`);
+    console.log(`  Admin panel        ->  http://localhost:${PORT}/admin\n`);
+  });
+}
+
+module.exports = app;

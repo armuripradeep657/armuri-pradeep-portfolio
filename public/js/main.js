@@ -10,7 +10,7 @@
 
   // ---------- security helpers: everything from the DB is escaped ----------
   const esc = (v) => String(v ?? '').replace(/[&<>"'`]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;', '`': '&#96;' }[c]));
-  const safeUrl = (u) => { u = String(u || '').trim(); return /^(https?:\/\/|\/uploads\/|mailto:|tel:)/i.test(u) ? u : ''; };
+  const safeUrl = (u) => { u = String(u || '').trim(); return /^(https?:\/\/|\/uploads\/|\/certs\/|mailto:|tel:)/i.test(u) ? u : ''; };
   const paras = (t) => esc(t).split(/\n{2,}/).map((p) => `<p>${p.replace(/\n/g, '<br>')}</p>`).join('');
 
   const ICON = {
