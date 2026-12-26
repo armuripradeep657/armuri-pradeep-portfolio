@@ -1,0 +1,17 @@
+{
+  "name": "ARMURI PRADEEP",
+  "short_name": "ARMURI PRADEEP",
+  "description": "ARMURI PRADEEP — B.Tech CSE (Artificial Intelligence) Portfolio",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#060816",
+  "theme_color": "#060816",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

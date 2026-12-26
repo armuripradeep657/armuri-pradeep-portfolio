@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>ARMURI PRADEEP — Resume</title>
+  <meta name="application-name" content="ARMURI PRADEEP" />
+  <meta name="apple-mobile-web-app-title" content="ARMURI PRADEEP" />
+  <link rel="manifest" href="/manifest.json" />
+  <meta name="description" content="Interactive & downloadable resume of ARMURI PRADEEP — B.Tech CSE (Artificial Intelligence), Saveetha School of Engineering." />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/css/style.css" />
+  <link rel="stylesheet" href="/css/resume.css" />
+  <script src="/js/theme-init.js"></script>
+</head>
+<body class="resume-page">
+  <div class="aurora no-print" aria-hidden="true"><span></span><span></span><span></span></div>
+
+  <header class="resume-bar no-print">
+    <a href="/" class="btn btn-ghost sm">
+      <svg viewBox="0 0 24 24"><path d="M19 12H5M11 18l-6-6 6-6"/></svg>
+      <span>ARMURI PRADEEP</span>
+    </a>
+    <div class="resume-bar-actions">
+      <a href="/api/resume/pdf" target="_blank" rel="noopener" class="btn btn-ghost sm" id="viewPdfLink">
+        <svg viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>
+        <span>Open PDF</span>
+      </a>
+      <button type="button" class="btn btn-ghost sm" id="printBtn">
+        <svg viewBox="0 0 24 24"><path d="M6 9V2h12v7M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+        <span>Print</span>
+      </button>
+      <a href="/api/resume/download" download="Armuri_Pradeep_Resume.pdf" class="btn btn-primary sm" id="downloadPdfLink">
+        <svg viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>
+        <span>Download PDF</span>
+      </a>
+    </div>
+  </header>
+
+  <main class="resume-shell">
+    <article class="sheet" id="resumeSheet">
+      <div class="sheet-ribbon" aria-hidden="true"></div>
+      <div class="sheet-inner" id="sheetContent">
+        <p class="loading-msg">Loading resume…</p>
+      </div>
+    </article>
+  </main>
+
+  <script src="/js/resume.js" defer></script>
+</body>
+</html>

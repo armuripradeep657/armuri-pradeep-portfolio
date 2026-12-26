@@ -1,0 +1,82 @@
+/* =====================================================================
+   Interactive & Print-Ready A4 Resume Sheet
+   ===================================================================== */
+body.resume-page { min-height: 100vh; padding-bottom: 3rem; }
+body.resume-page .aurora { position: fixed; opacity: .28; }
+
+.resume-bar {
+  position: sticky; top: 0; z-index: 100;
+  display: flex; align-items: center; justify-content: space-between; gap: .75rem; flex-wrap: wrap;
+  padding: .85rem clamp(1rem, 4vw, 2.5rem);
+  background: color-mix(in srgb, var(--bg) 82%, transparent);
+  backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+  border-bottom: 1px solid var(--border);
+}
+.resume-bar-actions { display: flex; align-items: center; gap: .55rem; flex-wrap: wrap; }
+
+.resume-shell { width: min(900px, 100% - 2rem); margin: 2rem auto 0; }
+.sheet {
+  background: #ffffff; color: #0f172a;
+  border-radius: 18px; overflow: hidden;
+  box-shadow: 0 30px 70px -25px rgba(0, 0, 0, .65);
+  border: 1px solid rgba(15, 23, 42, .08);
+  animation: sheetIn .7s var(--ease) both;
+}
+@keyframes sheetIn { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: none; } }
+.sheet-ribbon { height: 8px; background: linear-gradient(90deg, #4f46e5 0%, #7b61ff 55%, #00c9a7 100%); }
+.sheet-inner { padding: clamp(1.6rem, 5vw, 3.2rem); }
+.loading-msg { color: #64748b; text-align: center; padding: 3rem 1rem; }
+
+/* Sheet typography */
+.r-head { border-bottom: 2px solid #e2e8f0; padding-bottom: 1.15rem; margin-bottom: 1.4rem; }
+.r-name { font-family: var(--display); font-size: clamp(1.8rem, 4.5vw, 2.5rem); font-weight: 700; letter-spacing: -.02em; color: #0f172a; line-height: 1.1; text-transform: uppercase; }
+.r-role { margin-top: .3rem; font-size: 1.02rem; font-weight: 600; color: #4f46e5; }
+.r-contact { display: flex; flex-wrap: wrap; gap: .4rem 1.25rem; margin-top: .7rem; font-size: .88rem; color: #475569; }
+.r-contact a, .r-contact span { display: inline-flex; align-items: center; gap: .38rem; color: inherit; }
+.r-contact a:hover { color: #4f46e5; text-decoration: underline; }
+.r-contact svg { width: 15px; height: 15px; color: #0d9488; }
+
+.r-sec { margin-bottom: 1.45rem; }
+.r-sec:last-child { margin-bottom: 0; }
+.r-sec h2 {
+  font-family: var(--display); font-size: .88rem; font-weight: 700;
+  letter-spacing: .14em; text-transform: uppercase; color: #4f46e5;
+  padding-bottom: .35rem; margin-bottom: .75rem;
+  border-bottom: 1.5px solid #e2e8f0;
+}
+.r-summary p { font-size: .95rem; color: #1e293b; line-height: 1.65; margin-bottom: .55rem; }
+.r-summary p:last-child { margin-bottom: 0; }
+
+.r-item { margin-bottom: 1rem; }
+.r-item:last-child { margin-bottom: 0; }
+.r-row { display: flex; justify-content: space-between; align-items: baseline; gap: .5rem 1rem; flex-wrap: wrap; }
+.r-item h3 { font-size: 1rem; font-weight: 700; color: #0f172a; }
+.r-date { font-size: .85rem; font-weight: 600; color: #0d9488; white-space: nowrap; }
+.r-sub { font-size: .9rem; color: #475569; font-style: italic; margin-top: .15rem; }
+.r-tech { font-size: .84rem; color: #0d9488; font-weight: 600; margin-top: .18rem; }
+.r-desc { font-size: .92rem; color: #334155; margin-top: .32rem; line-height: 1.58; }
+.r-bullets { margin: .35rem 0 0 1.15rem; color: #334155; font-size: .92rem; line-height: 1.58; display: grid; gap: .22rem; }
+
+.r-skills { display: grid; gap: .45rem; }
+.r-skill-row { font-size: .93rem; line-height: 1.55; color: #334155; }
+.r-skill-row strong { color: #0f172a; }
+
+.r-cert-list { list-style: none; display: grid; gap: .55rem; }
+.r-cert-list li { font-size: .92rem; color: #334155; line-height: 1.5; }
+.r-cert-list .r-badge { display: inline-block; font-size: .72rem; font-weight: 700; padding: .1rem .45rem; border-radius: 5px; background: #eef2ff; color: #4f46e5; margin-left: .3rem; vertical-align: middle; }
+.r-cert-meta { font-size: .84rem; color: #64748b; margin-top: .12rem; }
+.r-cert-link { color: #4f46e5; font-weight: 600; font-size: .82rem; margin-left: .4rem; text-decoration: underline; }
+
+@media (max-width: 600px) {
+  .resume-bar { justify-content: center; }
+  .resume-shell { width: calc(100% - 1.2rem); margin-top: 1rem; }
+  .sheet { border-radius: 12px; }
+}
+
+@media print {
+  body.resume-page { background: #fff !important; padding: 0 !important; }
+  .no-print { display: none !important; }
+  .resume-shell { width: 100% !important; margin: 0 !important; }
+  .sheet { box-shadow: none !important; border: 0 !important; border-radius: 0 !important; }
+  .sheet-inner { padding: 1.4rem 1.8rem !important; }
+}

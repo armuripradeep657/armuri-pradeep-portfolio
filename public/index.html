@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>ARMURI PRADEEP — B.Tech CSE (AI) | Portfolio</title>
+  <meta name="application-name" content="ARMURI PRADEEP" />
+  <meta name="apple-mobile-web-app-title" content="ARMURI PRADEEP" />
+  <meta name="description" content="Portfolio of ARMURI PRADEEP — B.Tech Computer Science & Engineering (Artificial Intelligence) student at Saveetha School of Engineering, Chennai." />
+  <meta name="author" content="ARMURI PRADEEP" />
+  <meta name="theme-color" content="#060816" />
+  <meta property="og:site_name" content="ARMURI PRADEEP" />
+  <meta property="og:title" content="ARMURI PRADEEP — Portfolio" />
+  <meta property="og:description" content="B.Tech CSE (AI) student · AI, ML & IoT enthusiast · Chennai, India" />
+  <meta property="og:type" content="website" />
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/css/style.css" />
+  <script src="/js/theme-init.js"></script>
+</head>
+<body class="loading">
+  <!-- ============ OPENING ANIMATION: DEVELOPER FLEX (NEON AURORA) ============ -->
+  <div id="loader" aria-hidden="true">
+    <canvas id="loaderCanvas"></canvas>
+    <div class="fx-stage" id="fxStage">
+      <div class="fx-word-wrap">
+        <div class="fx-word" id="fxWord"></div>
+        <div class="fx-sub" id="fxSub">B.Tech CSE · AI</div>
+      </div>
+    </div>
+    <button type="button" class="fx-skip" id="fxSkip" aria-label="Skip intro">Skip ↗</button>
+  </div>
+
+  <div class="scroll-progress" id="scrollProgress"></div>
+  <div class="cursor-glow" id="cursorGlow" aria-hidden="true"></div>
+
+  <!-- ============ NAV ============ -->
+  <header class="nav" id="nav">
+    <a href="#home" class="logo" aria-label="ARMURI PRADEEP Home"><span class="logo-mark">AP</span><span class="logo-text">ARMURI PRADEEP<i>.</i></span></a>
+    <nav class="nav-links" id="navLinks" aria-label="Primary">
+      <a href="#about">About</a>
+      <a href="#education">Education</a>
+      <a href="#skills">Skills</a>
+      <a href="#projects">Projects</a>
+      <a href="#certifications">Certifications</a>
+      <a href="#achievements">Achievements</a>
+      <a href="#contact">Contact</a>
+      <a href="/resume" class="nav-resume">Resume</a>
+    </nav>
+    <div class="nav-actions">
+      <button class="icon-btn" id="themeToggle" aria-label="Toggle light / dark theme">
+        <svg class="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2.5M12 19.5V22M4.2 4.2l1.8 1.8M18 18l1.8 1.8M2 12h2.5M19.5 12H22M4.2 19.8 6 18M18 6l1.8-1.8"/></svg>
+        <svg class="i-moon" viewBox="0 0 24 24"><path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11z"/></svg>
+      </button>
+      <button class="burger" id="burger" aria-label="Open menu" aria-expanded="false" aria-controls="navLinks"><span></span><span></span><span></span></button>
+    </div>
+  </header>
+
+  <main>
+    <!-- ============ HERO ============ -->
+    <section id="home" class="hero">
+      <canvas id="net" aria-hidden="true"></canvas>
+      <div class="aurora" aria-hidden="true"><span></span><span></span><span></span></div>
+      <div class="container hero-grid">
+        <div class="hero-copy">
+          <div class="badge intro i1"><span class="pulse"></span><span id="statusBadge">Open to opportunities</span></div>
+          <p class="hello intro i2">Hi there, I'm</p>
+          <h1 class="hero-name intro i3" id="heroName">ARMURI PRADEEP</h1>
+          <p class="hero-role intro i4"><span class="typed" id="typed"></span><span class="caret">|</span></p>
+          <p class="hero-tagline intro i5" id="tagline"></p>
+          <div class="hero-cta intro i6">
+            <a href="#projects" class="btn btn-primary magnetic"><span>View My Work</span>
+              <svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+            <button type="button" class="btn btn-accent magnetic" id="viewResumeBtn">
+              <svg viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>
+              <span>View Resume</span></button>
+            <a href="/api/resume/download" class="btn btn-ghost magnetic" id="downloadResumeBtn" download="Armuri_Pradeep_Resume.pdf">
+              <svg viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>
+              <span>Download Resume</span></a>
+            <a href="#contact" class="btn btn-ghost magnetic"><span>Contact Me</span></a>
+          </div>
+          <div class="socials intro i7" id="heroSocials"></div>
+        </div>
+        <div class="hero-visual intro i4">
+          <div class="avatar-wrap tilt">
+            <div class="orbit o1"><span class="chip">AI</span></div>
+            <div class="orbit o2"><span class="chip">IoT</span></div>
+            <div class="orbit o3"><span class="chip">ML</span></div>
+            <div class="avatar-ring"></div>
+            <div class="avatar" id="avatar"><span id="avatarInitials">AP</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="container">
+        <div class="stats" id="stats"></div>
+      </div>
+      <a href="#about" class="scroll-hint" aria-label="Scroll down"><span></span></a>
+    </section>
+
+    <!-- ============ ABOUT ============ -->
+    <section id="about" class="section">
+      <div class="container">
+        <header class="sec-head reveal"><span class="sec-kicker">01 — About</span><h2>Who <em>I am</em></h2></header>
+        <div class="about-grid">
+          <div class="about-text reveal" id="aboutText"></div>
+          <div class="info-cards" id="infoCards"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ EDUCATION ============ -->
+    <section id="education" class="section alt">
+      <div class="container">
+        <header class="sec-head reveal"><span class="sec-kicker">02 — Education</span><h2>Academic <em>journey</em></h2></header>
+        <div class="timeline" id="educationList"></div>
+      </div>
+    </section>
+
+    <!-- ============ SKILLS ============ -->
+    <section id="skills" class="section">
+      <div class="container">
+        <header class="sec-head reveal"><span class="sec-kicker">03 — Skills</span><h2>Tech <em>toolkit</em></h2></header>
+        <div class="skills-grid" id="skillsList"></div>
+      </div>
+    </section>
+
+    <!-- ============ EXPERIENCE (hidden when empty) ============ -->
+    <section id="experience" class="section alt hidden">
+      <div class="container">
+        <header class="sec-head reveal"><span class="sec-kicker">Experience</span><h2>Work &amp; <em>internships</em></h2></header>
+        <div class="timeline" id="experienceList"></div>
+      </div>
+    </section>
+
+    <!-- ============ PROJECTS ============ -->
+    <section id="projects" class="section alt">
+      <div class="container">
+        <header class="sec-head reveal"><span class="sec-kicker">04 — Projects</span><h2>Things I've <em>built</em></h2></header>
+        <div class="projects-grid" id="projectsList"></div>
+      </div>
+    </section>
+
+    <!-- ============ CERTIFICATIONS ============ -->
+    <section id="certifications" class="section">
+      <div class="container">
+        <header class="sec-head reveal"><span class="sec-kicker">05 — Certifications</span><h2>Verified <em>learning</em></h2></header>
+        <div class="cards-grid" id="certList"></div>
+      </div>
+    </section>
+
+    <!-- ============ ACHIEVEMENTS ============ -->
+    <section id="achievements" class="section alt">
+      <div class="container">
+        <header class="sec-head reveal"><span class="sec-kicker">06 — Achievements</span><h2>Events &amp; <em>participation</em></h2></header>
+        <div class="cards-grid" id="achList"></div>
+      </div>
+    </section>
+
+    <!-- ============ CONTACT ============ -->
+    <section id="contact" class="section">
+      <div class="container">
+        <header class="sec-head reveal"><span class="sec-kicker">07 — Contact</span><h2>Let's <em>connect</em></h2></header>
+        <div class="contact-grid">
+          <div class="contact-info reveal" id="contactInfo"></div>
+          <form class="contact-form glass reveal" id="contactForm" novalidate>
+            <div class="row2">
+              <label class="field"><input name="name" required maxlength="100" placeholder=" " autocomplete="name" /><span>Your name</span></label>
+              <label class="field"><input name="email" type="email" required maxlength="200" placeholder=" " autocomplete="email" /><span>Your email</span></label>
+            </div>
+            <label class="field"><input name="subject" maxlength="200" placeholder=" " /><span>Subject</span></label>
+            <label class="field"><textarea name="message" rows="5" required maxlength="3000" placeholder=" "></textarea><span>Message</span></label>
+            <input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" />
+            <button class="btn btn-primary magnetic" type="submit"><span>Send Message</span>
+              <svg viewBox="0 0 24 24"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4 20-7z"/></svg></button>
+            <p class="form-status" id="formStatus" role="status"></p>
+          </form>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <p>© <span id="year"></span> <strong id="footName">ARMURI PRADEEP</strong>. Designed &amp; built with passion.</p>
+      <a href="#home" class="to-top" aria-label="Back to top"><svg viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></svg></a>
+    </div>
+  </footer>
+
+  <!-- ============ MODAL (certificate viewer) ============ -->
+  <div class="modal" id="modal" role="dialog" aria-modal="true" aria-hidden="true">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h3 id="modalTitle"></h3>
+        <div>
+          <button type="button" class="btn btn-ghost sm hidden" id="modalZoom">Zoom HD</button>
+          <a class="btn btn-primary sm hidden" id="modalDownload" download>Download</a>
+          <a class="btn btn-ghost sm" id="modalOpen" target="_blank" rel="noopener">Open</a>
+          <button type="button" class="icon-btn" id="modalClose" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+        </div>
+      </div>
+      <div class="modal-body" id="modalBody"></div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status"></div>
+  <script src="/js/main.js" defer></script>
+</body>
+</html>
