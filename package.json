@@ -10,7 +10,7 @@
     "set-password": "node --disable-warning=ExperimentalWarning scripts/set-password.js"
   },
   "engines": {
-    "node": "22.x"
+    "node": "24.x"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",

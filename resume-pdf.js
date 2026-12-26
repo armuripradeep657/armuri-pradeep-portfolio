@@ -4,7 +4,14 @@
  * Reads directly from the SQLite database so any edit in /admin
  * immediately reflects in both View Resume and Download Resume.
  */
-const PDFDocument = require('pdfkit');
+let _PDFDocument = null;
+async function getPDFDocument() {
+  if (!_PDFDocument) {
+    const mod = await import('pdfkit');
+    _PDFDocument = mod.default || mod;
+  }
+  return _PDFDocument;
+}
 
 const COLORS = {
   ink: '#0f172a',
@@ -24,7 +31,8 @@ function sanitize(str) {
     .trim();
 }
 
-function streamResumePdf(res, data, { download = false } = {}) {
+async function streamResumePdf(res, data, { download = false } = {}) {
+  const PDFDocument = await getPDFDocument();
   const p = data.profile || {};
   const safeName = (p.name || 'Armuri Pradeep').replace(/[^A-Za-z0-9]+/g, '_').replace(/^_|_$/g, '');
   const filename = `${safeName}_Resume.pdf`;

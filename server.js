@@ -109,13 +109,17 @@ app.use(
 );
 
 // Live ATS-friendly Resume PDF (served before global CSP so the browser PDF viewer works cleanly).
-app.get('/api/resume/pdf', (req, res) => {
-  res.set('Cross-Origin-Resource-Policy', 'same-origin');
-  streamResumePdf(res, getAllContent(), { download: false });
+app.get('/api/resume/pdf', async (req, res, next) => {
+  try {
+    res.set('Cross-Origin-Resource-Policy', 'same-origin');
+    await streamResumePdf(res, getAllContent(), { download: false });
+  } catch (e) { next(e); }
 });
-app.get('/api/resume/download', (req, res) => {
-  res.set('Cross-Origin-Resource-Policy', 'same-origin');
-  streamResumePdf(res, getAllContent(), { download: true });
+app.get('/api/resume/download', async (req, res, next) => {
+  try {
+    res.set('Cross-Origin-Resource-Policy', 'same-origin');
+    await streamResumePdf(res, getAllContent(), { download: true });
+  } catch (e) { next(e); }
 });
 
 app.use(
