@@ -14,6 +14,10 @@ const {
   db, init, COLLECTIONS, INT_FIELDS, PROFILE_KEYS, URL_FIELDS, LONG_FIELDS, DATA_DIR,
 } = require('./db');
 const { streamResumePdf } = require('./resume-pdf');
+const {
+  isCloudEnabled, syncFromCloud, pushToCloud,
+  saveCloudUpload, getCloudUpload, listCloudUploads, deleteCloudUpload,
+} = require('./cloud-store');
 
 const PROD = process.env.NODE_ENV === 'production' || Boolean(process.env.VERCEL);
 const PORT = Number(process.env.PORT) || 3000;
@@ -37,9 +41,13 @@ function getSecret() {
 function ensureAdmin() {
   if (db.prepare('SELECT id FROM users LIMIT 1').get()) return;
   const email = (process.env.ADMIN_EMAIL || 'armuripradeepkumar@gmail.com').toLowerCase();
+  if (process.env.ADMIN_PASSWORD_HASH && /^\$2[aby]\$\d{2}\$.{53}$/.test(process.env.ADMIN_PASSWORD_HASH)) {
+    db.prepare('INSERT INTO users (email, password_hash) VALUES (?, ?)').run(email, process.env.ADMIN_PASSWORD_HASH);
+    return;
+  }
   const password = process.env.ADMIN_PASSWORD || crypto.randomBytes(12).toString('base64url');
   db.prepare('INSERT INTO users (email, password_hash) VALUES (?, ?)').run(email, bcrypt.hashSync(password, 12));
-  if (!process.env.ADMIN_PASSWORD) {
+  if (!process.env.ADMIN_PASSWORD && !process.env.VERCEL) {
     const file = path.join(DATA_DIR, 'ADMIN_FIRST_LOGIN.txt');
     fs.writeFileSync(
       file,
@@ -82,7 +90,23 @@ const app = express();
 app.disable('x-powered-by');
 if (process.env.TRUST_PROXY || process.env.VERCEL) app.set('trust proxy', 1);
 
-// Uploaded files & pre-bundled certificates: served before global CSP so the browser PDF viewer works.
+// Enforce HTTPS in production
+if (PROD) {
+  app.use((req, res, next) => {
+    const proto = req.get('x-forwarded-proto');
+    if (proto && proto !== 'https') {
+      return res.redirect(301, `https://${req.get('host')}${req.originalUrl}`);
+    }
+    next();
+  });
+}
+
+const FILE_RE = /^[a-f0-9]{32}\.(jpg|png|webp|gif|pdf)$/;
+const EXT_MIME = {
+  '.jpg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp', '.gif': 'image/gif', '.pdf': 'application/pdf',
+};
+
+// Pre-bundled certificates & profile photo: view-only inline headers, no indexing
 app.use(
   '/certs',
   express.static(path.join(PUBLIC_DIR, 'certs'), {
@@ -90,35 +114,65 @@ app.use(
     dotfiles: 'deny',
     maxAge: '7d',
     setHeaders: (res) => {
+      res.set('Content-Disposition', 'inline');
       res.set('X-Content-Type-Options', 'nosniff');
-      res.set('Cross-Origin-Resource-Policy', 'same-origin');
-    },
-  }),
-);
-app.use(
-  '/uploads',
-  express.static(UPLOAD_DIR, {
-    index: false,
-    dotfiles: 'deny',
-    maxAge: '7d',
-    setHeaders: (res) => {
-      res.set('X-Content-Type-Options', 'nosniff');
+      res.set('X-Robots-Tag', 'noindex, noarchive, noimageindex');
       res.set('Cross-Origin-Resource-Policy', 'same-origin');
     },
   }),
 );
 
-// Live ATS-friendly Resume PDF (served before global CSP so the browser PDF viewer works cleanly).
+// Uploaded media: served strictly inline from Private Vercel Blob (cloud) or local UPLOAD_DIR
+app.get('/uploads/:name', async (req, res, next) => {
+  try {
+    const name = req.params.name;
+    if (!FILE_RE.test(name)) return res.status(404).end();
+    const ext = path.extname(name).toLowerCase();
+    const contentType = EXT_MIME[ext] || 'application/octet-stream';
+    res.set('Content-Type', contentType);
+    res.set('Content-Disposition', 'inline');
+    res.set('X-Content-Type-Options', 'nosniff');
+    res.set('X-Robots-Tag', 'noindex, noarchive, noimageindex');
+    res.set('Cross-Origin-Resource-Policy', 'same-origin');
+    res.set('Cache-Control', 'private, max-age=86400');
+
+    if (isCloudEnabled()) {
+      const blob = await getCloudUpload(name);
+      if (blob && blob.stream) {
+        for await (const chunk of blob.stream) res.write(chunk);
+        return res.end();
+      }
+    }
+    const localPath = path.join(UPLOAD_DIR, name);
+    if (fs.existsSync(localPath)) {
+      return res.sendFile(name, { root: UPLOAD_DIR });
+    }
+    res.status(404).end();
+  } catch (e) { next(e); }
+});
+
+// Live ATS-friendly Resume PDF (the ONLY downloadable document; synced from cloud DB)
 app.get('/api/resume/pdf', async (req, res, next) => {
   try {
+    await syncFromCloud(db);
     res.set('Cross-Origin-Resource-Policy', 'same-origin');
     await streamResumePdf(res, getAllContent(), { download: false });
   } catch (e) { next(e); }
 });
 app.get('/api/resume/download', async (req, res, next) => {
   try {
+    await syncFromCloud(db);
     res.set('Cross-Origin-Resource-Policy', 'same-origin');
     await streamResumePdf(res, getAllContent(), { download: true });
+  } catch (e) { next(e); }
+});
+
+// Sync cloud database before every API route (force fresh on auth & mutations)
+app.use('/api', async (req, res, next) => {
+  try {
+    const force = req.method !== 'GET' || req.path.startsWith('/auth');
+    await syncFromCloud(db, { force });
+    next();
   } catch (e) { next(e); }
 });
 
@@ -142,7 +196,7 @@ app.use(
         upgradeInsecureRequests: PROD ? [] : null,
       },
     },
-    hsts: PROD ? { maxAge: 31536000, includeSubDomains: true } : false,
+    hsts: PROD ? { maxAge: 63072000, includeSubDomains: true, preload: true } : false,
     referrerPolicy: { policy: 'strict-origin-when-cross-origin' },
   }),
 );
@@ -231,14 +285,16 @@ app.put('/api/auth/password', requireAdmin, async (req, res) => {
   }
   db.prepare('UPDATE users SET password_hash = ?, token_version = token_version + 1 WHERE id = ?')
     .run(await bcrypt.hash(next, 12), u.id);
+  await pushToCloud(db);
   issueSession(res, db.prepare('SELECT * FROM users WHERE id = ?').get(u.id));
   const f = path.join(DATA_DIR, 'ADMIN_FIRST_LOGIN.txt');
   if (fs.existsSync(f)) fs.unlinkSync(f);
   res.json({ ok: true });
 });
 
-app.post('/api/auth/logout-all', requireAdmin, (req, res) => {
+app.post('/api/auth/logout-all', requireAdmin, async (req, res) => {
   db.prepare('UPDATE users SET token_version = token_version + 1 WHERE id = ?').run(req.user.id);
+  await pushToCloud(db);
   res.clearCookie(COOKIE, { path: '/' });
   res.json({ ok: true });
 });
@@ -283,6 +339,7 @@ app.put('/api/auth/security-questions', requireAdmin, async (req, res) => {
       q3 = excluded.q3, a3_hash = excluded.a3_hash,
       updated_at = CURRENT_TIMESTAMP
   `).run(u.id, q1, h1, q2, h2, q3, h3);
+  await pushToCloud(db);
   res.json({ ok: true, configured: true, questions: [q1, q2, q3] });
 });
 
@@ -319,6 +376,7 @@ app.post('/api/auth/recovery/reset-by-questions', recoveryLimiter, async (req, r
   }
   db.prepare('UPDATE users SET password_hash = ?, token_version = token_version + 1 WHERE id = ?')
     .run(await bcrypt.hash(next, 12), u.id);
+  await pushToCloud(db);
   const f = path.join(DATA_DIR, 'ADMIN_FIRST_LOGIN.txt');
   if (fs.existsSync(f)) fs.unlinkSync(f);
   res.clearCookie(COOKIE, { path: '/' });
@@ -340,6 +398,7 @@ app.post('/api/auth/recovery/request-email', recoveryLimiter, async (req, res) =
     const expiresAt = Date.now() + 15 * 60 * 1000;
     db.prepare('DELETE FROM password_resets WHERE user_id = ?').run(u.id);
     db.prepare('INSERT INTO password_resets (user_id, token_hash, expires_at) VALUES (?, ?, ?)').run(u.id, tokenHash, expiresAt);
+    await pushToCloud(db);
     const origin = `${req.protocol}://${req.get('host')}`;
     const resetLink = `${origin}/admin?reset=${encodeURIComponent(rawToken)}`;
     try {
@@ -382,8 +441,9 @@ app.post('/api/auth/recovery/reset-by-token', recoveryLimiter, async (req, res) 
     db.prepare('UPDATE users SET password_hash = ?, token_version = token_version + 1 WHERE id = ?')
       .run(await bcrypt.hash(next, 12), row.user_id);
     db.exec('COMMIT');
+    await pushToCloud(db);
   } catch (e) {
-    db.exec('ROLLBACK');
+    if (db.isTransaction) db.exec('ROLLBACK');
     throw e;
   }
   const f = path.join(DATA_DIR, 'ADMIN_FIRST_LOGIN.txt');
@@ -392,16 +452,22 @@ app.post('/api/auth/recovery/reset-by-token', recoveryLimiter, async (req, res) 
   res.json({ ok: true });
 });
 
-/* ------------------------------------------------------------------ public content */
+/* ------------------------------------------------------------------ public content & live version */
+app.get('/api/version', (req, res) => {
+  res.set('Cache-Control', 'no-store, no-cache, must-revalidate');
+  const v = db.prepare("SELECT value FROM meta WHERE key = 'version'").get()?.value || '1';
+  res.json({ version: v, cloud: isCloudEnabled() });
+});
+
 app.get('/api/content', (req, res) => {
-  res.set('Cache-Control', 'no-cache');
-  const out = { profile: getProfile() };
-  for (const name of Object.keys(COLLECTIONS)) out[name] = listCollection(name);
+  res.set('Cache-Control', 'no-store, no-cache, must-revalidate');
+  const out = getAllContent();
+  out.version = db.prepare("SELECT value FROM meta WHERE key = 'version'").get()?.value || '1';
   res.json(out);
 });
 
 /* ------------------------------------------------------------------ admin: profile & collections */
-app.put('/api/profile', requireAdmin, (req, res) => {
+app.put('/api/profile', requireAdmin, async (req, res) => {
   try {
     const up = db.prepare(
       'INSERT INTO profile (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value',
@@ -411,6 +477,7 @@ app.put('/api/profile', requireAdmin, (req, res) => {
     db.exec('BEGIN');
     for (const [k, v] of entries) up.run(k, v);
     db.exec('COMMIT');
+    await pushToCloud(db);
     res.json(getProfile());
   } catch (e) {
     if (db.isTransaction) db.exec('ROLLBACK');
@@ -424,7 +491,7 @@ function collectionOr404(req, res) {
   return fields;
 }
 
-app.post('/api/c/:col', requireAdmin, (req, res) => {
+app.post('/api/c/:col', requireAdmin, async (req, res) => {
   const fields = collectionOr404(req, res);
   if (!fields) return;
   try {
@@ -435,13 +502,14 @@ app.post('/api/c/:col', requireAdmin, (req, res) => {
     const r = db
       .prepare(`INSERT INTO ${req.params.col} (${keys.join(',')}) VALUES (${keys.map(() => '?').join(',')})`)
       .run(...vals);
+    await pushToCloud(db);
     res.json(db.prepare(`SELECT * FROM ${req.params.col} WHERE id = ?`).get(r.lastInsertRowid));
   } catch (e) {
     res.status(400).json({ error: e.message });
   }
 });
 
-app.put('/api/c/:col/:id', requireAdmin, (req, res) => {
+app.put('/api/c/:col/:id', requireAdmin, async (req, res) => {
   const fields = collectionOr404(req, res);
   if (!fields) return;
   const id = parseInt(req.params.id, 10);
@@ -454,102 +522,126 @@ app.put('/api/c/:col/:id', requireAdmin, (req, res) => {
       .prepare(`UPDATE ${req.params.col} SET ${keys.map((k) => `${k} = ?`).join(', ')}, updated_at = CURRENT_TIMESTAMP WHERE id = ?`)
       .run(...vals, id);
     if (!r.changes) return res.status(404).json({ error: 'Not found' });
+    await pushToCloud(db);
     res.json(db.prepare(`SELECT * FROM ${req.params.col} WHERE id = ?`).get(id));
   } catch (e) {
     res.status(400).json({ error: e.message });
   }
 });
 
-app.delete('/api/c/:col/:id', requireAdmin, (req, res) => {
+app.delete('/api/c/:col/:id', requireAdmin, async (req, res) => {
   const fields = collectionOr404(req, res);
   if (!fields) return;
   const r = db.prepare(`DELETE FROM ${req.params.col} WHERE id = ?`).run(parseInt(req.params.id, 10));
   if (!r.changes) return res.status(404).json({ error: 'Not found' });
+  await pushToCloud(db);
   res.json({ ok: true });
 });
 
-/* ------------------------------------------------------------------ admin: uploads */
+/* ------------------------------------------------------------------ admin: uploads (Private Vercel Blob / local) */
 const MIME = {
   'image/jpeg': '.jpg', 'image/png': '.png', 'image/webp': '.webp', 'image/gif': '.gif', 'application/pdf': '.pdf',
 };
 const upload = multer({
-  storage: multer.diskStorage({
-    destination: UPLOAD_DIR,
-    filename: (req, file, cb) => cb(null, crypto.randomBytes(16).toString('hex') + MIME[file.mimetype]),
-  }),
+  storage: multer.memoryStorage(),
   limits: { fileSize: 10 * 1024 * 1024, files: 1, fields: 5 },
   fileFilter: (req, file, cb) =>
     MIME[file.mimetype] ? cb(null, true) : cb(new Error('Only JPG, PNG, WEBP, GIF or PDF files are allowed')),
 });
 
-function magicBytesOk(file) {
-  const b = Buffer.alloc(12);
-  const fd = fs.openSync(file.path, 'r');
-  fs.readSync(fd, b, 0, 12, 0);
-  fs.closeSync(fd);
-  switch (file.mimetype) {
-    case 'image/jpeg': return b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff;
-    case 'image/png': return b.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]));
-    case 'image/gif': return b.subarray(0, 4).toString('latin1') === 'GIF8';
-    case 'image/webp': return b.subarray(0, 4).toString('latin1') === 'RIFF' && b.subarray(8, 12).toString('latin1') === 'WEBP';
-    case 'application/pdf': return b.subarray(0, 5).toString('latin1') === '%PDF-';
+function magicBytesOk(buf, mimetype) {
+  if (!buf || buf.length < 12) return false;
+  switch (mimetype) {
+    case 'image/jpeg': return buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff;
+    case 'image/png': return buf.subarray(0, 8).equals(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]));
+    case 'image/gif': return buf.subarray(0, 4).toString('latin1') === 'GIF8';
+    case 'image/webp': return buf.subarray(0, 4).toString('latin1') === 'RIFF' && buf.subarray(8, 12).toString('latin1') === 'WEBP';
+    case 'application/pdf': return buf.subarray(0, 5).toString('latin1') === '%PDF-';
     default: return false;
   }
 }
 
 app.post('/api/upload', requireAdmin, (req, res) => {
-  upload.single('file')(req, res, (err) => {
+  upload.single('file')(req, res, async (err) => {
     if (err) return res.status(400).json({ error: err.code === 'LIMIT_FILE_SIZE' ? 'File too large (max 10 MB)' : err.message });
-    if (!req.file) return res.status(400).json({ error: 'No file received' });
-    if (!magicBytesOk(req.file)) {
-      fs.unlinkSync(req.file.path);
+    if (!req.file || !req.file.buffer) return res.status(400).json({ error: 'No file received' });
+    if (!magicBytesOk(req.file.buffer, req.file.mimetype)) {
       return res.status(400).json({ error: 'File content does not match its type' });
     }
-    res.json({ url: `/uploads/${req.file.filename}`, name: req.file.originalname, size: req.file.size });
+    try {
+      const filename = crypto.randomBytes(16).toString('hex') + MIME[req.file.mimetype];
+      if (isCloudEnabled()) {
+        await saveCloudUpload(filename, req.file.buffer, req.file.mimetype);
+      } else {
+        fs.writeFileSync(path.join(UPLOAD_DIR, filename), req.file.buffer);
+      }
+      res.json({ url: `/uploads/${filename}`, name: req.file.originalname, size: req.file.size });
+    } catch (e) {
+      console.error('[upload]', e);
+      res.status(500).json({ error: 'Could not store uploaded file' });
+    }
   });
 });
 
-const FILE_RE = /^[a-f0-9]{32}\.(jpg|png|webp|gif|pdf)$/;
-app.get('/api/uploads', requireAdmin, (req, res) => {
-  const files = fs.readdirSync(UPLOAD_DIR).filter((f) => FILE_RE.test(f)).map((f) => {
-    const st = fs.statSync(path.join(UPLOAD_DIR, f));
-    return { name: f, url: `/uploads/${f}`, size: st.size, modified: st.mtime };
-  }).sort((a, b) => b.modified - a.modified);
-  res.json(files);
+app.get('/api/uploads', requireAdmin, async (req, res, next) => {
+  try {
+    if (isCloudEnabled()) return res.json(await listCloudUploads(FILE_RE));
+    const files = fs.readdirSync(UPLOAD_DIR).filter((f) => FILE_RE.test(f)).map((f) => {
+      const st = fs.statSync(path.join(UPLOAD_DIR, f));
+      return { name: f, url: `/uploads/${f}`, size: st.size, modified: st.mtime };
+    }).sort((a, b) => b.modified - a.modified);
+    res.json(files);
+  } catch (e) { next(e); }
 });
-app.delete('/api/uploads/:name', requireAdmin, (req, res) => {
-  if (!FILE_RE.test(req.params.name)) return res.status(400).json({ error: 'Bad file name' });
-  const fp = path.join(UPLOAD_DIR, req.params.name);
-  if (!fs.existsSync(fp)) return res.status(404).json({ error: 'Not found' });
-  fs.unlinkSync(fp);
-  res.json({ ok: true });
+
+app.delete('/api/uploads/:name', requireAdmin, async (req, res, next) => {
+  try {
+    if (!FILE_RE.test(req.params.name)) return res.status(400).json({ error: 'Bad file name' });
+    if (isCloudEnabled()) {
+      await deleteCloudUpload(req.params.name);
+      return res.json({ ok: true });
+    }
+    const fp = path.join(UPLOAD_DIR, req.params.name);
+    if (!fs.existsSync(fp)) return res.status(404).json({ error: 'Not found' });
+    fs.unlinkSync(fp);
+    res.json({ ok: true });
+  } catch (e) { next(e); }
 });
 
 /* ------------------------------------------------------------------ messages (contact form) */
 const EMAIL_RE = /^[^\s@<>]{1,64}@[^\s@<>]{1,190}\.[a-z]{2,}$/i;
-app.post('/api/messages', msgLimiter, (req, res) => {
-  const b = req.body || {};
-  if (b.website) return res.json({ ok: true }); // honeypot: silently drop bots
-  const name = String(b.name || '').trim().slice(0, 100);
-  const email = String(b.email || '').trim().slice(0, 200);
-  const subject = String(b.subject || '').trim().slice(0, 200);
-  const message = String(b.message || '').trim().slice(0, 3000);
-  if (name.length < 2) return res.status(400).json({ error: 'Please enter your name' });
-  if (!EMAIL_RE.test(email)) return res.status(400).json({ error: 'Please enter a valid email' });
-  if (message.length < 5) return res.status(400).json({ error: 'Message is too short' });
-  db.prepare('INSERT INTO messages (name, email, subject, message, ip) VALUES (?, ?, ?, ?, ?)')
-    .run(name, email, subject, message, req.ip || '');
-  res.json({ ok: true });
+app.post('/api/messages', msgLimiter, async (req, res, next) => {
+  try {
+    const b = req.body || {};
+    if (b.website) return res.json({ ok: true }); // honeypot: silently drop bots
+    const name = String(b.name || '').trim().slice(0, 100);
+    const email = String(b.email || '').trim().slice(0, 200);
+    const subject = String(b.subject || '').trim().slice(0, 200);
+    const message = String(b.message || '').trim().slice(0, 3000);
+    if (name.length < 2) return res.status(400).json({ error: 'Please enter your name' });
+    if (!EMAIL_RE.test(email)) return res.status(400).json({ error: 'Please enter a valid email' });
+    if (message.length < 5) return res.status(400).json({ error: 'Message is too short' });
+    db.prepare('INSERT INTO messages (name, email, subject, message, ip) VALUES (?, ?, ?, ?, ?)')
+      .run(name, email, subject, message, req.ip || '');
+    await pushToCloud(db);
+    res.json({ ok: true });
+  } catch (e) { next(e); }
 });
 app.get('/api/messages', requireAdmin, (req, res) =>
   res.json(db.prepare('SELECT * FROM messages ORDER BY id DESC LIMIT 500').all()));
-app.patch('/api/messages/:id', requireAdmin, (req, res) => {
-  db.prepare('UPDATE messages SET is_read = ? WHERE id = ?').run(req.body?.is_read ? 1 : 0, parseInt(req.params.id, 10));
-  res.json({ ok: true });
+app.patch('/api/messages/:id', requireAdmin, async (req, res, next) => {
+  try {
+    db.prepare('UPDATE messages SET is_read = ? WHERE id = ?').run(req.body?.is_read ? 1 : 0, parseInt(req.params.id, 10));
+    await pushToCloud(db);
+    res.json({ ok: true });
+  } catch (e) { next(e); }
 });
-app.delete('/api/messages/:id', requireAdmin, (req, res) => {
-  db.prepare('DELETE FROM messages WHERE id = ?').run(parseInt(req.params.id, 10));
-  res.json({ ok: true });
+app.delete('/api/messages/:id', requireAdmin, async (req, res, next) => {
+  try {
+    db.prepare('DELETE FROM messages WHERE id = ?').run(parseInt(req.params.id, 10));
+    await pushToCloud(db);
+    res.json({ ok: true });
+  } catch (e) { next(e); }
 });
 
 /* ------------------------------------------------------------------ pages */

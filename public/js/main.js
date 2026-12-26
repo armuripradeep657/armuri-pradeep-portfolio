@@ -492,16 +492,37 @@
   }
   rafLoader = requestAnimationFrame(drawLoader);
 
-  // ================================================================ DATA
-  let profile = {};
-  fetch('/api/content', { headers: { Accept: 'application/json' } })
-    .then((r) => { if (!r.ok) throw new Error(); return r.json(); })
-    .then((d) => {
-      if (d?.profile?.photo && safeUrl(d.profile.photo)) portraitPhotoUrl = safeUrl(d.profile.photo);
-      render(d);
-    })
-    .catch(() => toast('Could not load content. Please refresh.'))
-    .finally(() => { dataReady = true; });
+  // ================================================================ DATA + REAL-TIME LIVE SYNC
+  let profile = {}, contentVersion = null;
+  function loadContent(silent = false) {
+    return fetch(`/api/content?t=${Date.now()}`, { cache: 'no-store', headers: { Accept: 'application/json' } })
+      .then((r) => { if (!r.ok) throw new Error(); return r.json(); })
+      .then((d) => {
+        contentVersion = d.version || contentVersion;
+        if (d?.profile?.photo && safeUrl(d.profile.photo)) portraitPhotoUrl = safeUrl(d.profile.photo);
+        render(d);
+      })
+      .catch(() => { if (!silent) toast('Could not load content. Please refresh.'); })
+      .finally(() => { dataReady = true; });
+  }
+  loadContent(false);
+
+  // Auto-sync live whenever Admin updates details (tab focus + gentle 15s version check)
+  async function checkLiveSync() {
+    if (document.hidden || !contentVersion) return;
+    try {
+      const r = await fetch(`/api/version?t=${Date.now()}`, { cache: 'no-store' });
+      if (!r.ok) return;
+      const { version } = await r.json();
+      if (version && String(version) !== String(contentVersion)) {
+        await loadContent(true);
+        toast('Portfolio updated live ✨');
+      }
+    } catch { /* ignore transient network blips */ }
+  }
+  setInterval(checkLiveSync, 15000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) checkLiveSync(); });
+  addEventListener('focus', checkLiveSync);
 
   function render(d) {
     profile = d.profile || {};
@@ -510,15 +531,28 @@
     document.title = `${displayName} — ${p.headline || 'Portfolio'}`;
     $('#heroName').textContent = displayName;
     $('#footName').textContent = displayName;
+    const capName = $('#portraitCapName');
+    if (capName) capName.textContent = displayName;
     const navBrand = $('.logo-text');
     if (navBrand) navBrand.innerHTML = `${esc(displayName)}<i>.</i>`;
     $('#statusBadge').textContent = p.status_badge || 'Open to opportunities';
     $('#tagline').textContent = p.tagline || '';
     $('#year').textContent = new Date().getFullYear();
     const initials = (p.name || 'AP').split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase();
-    $('#avatarInitials').textContent = initials;
     const photo = safeUrl(p.photo);
-    if (photo) { const img = new Image(); img.alt = p.name || 'Profile photo'; img.src = photo; img.decoding = 'async'; $('#avatar').replaceChildren(img); }
+    if (photo) {
+      const img = new Image();
+      img.alt = p.name || 'Profile photo';
+      img.src = photo;
+      img.decoding = 'async';
+      img.draggable = false;
+      $('#avatar').replaceChildren(img);
+    } else {
+      const sp = document.createElement('span');
+      sp.id = 'avatarInitials';
+      sp.textContent = initials;
+      $('#avatar').replaceChildren(sp);
+    }
     const customResume = safeUrl(p.resume_url);
     const resumePdfUrl = customResume || '/api/resume/pdf';
     const resumeDownloadUrl = customResume || '/api/resume/download';
@@ -528,13 +562,17 @@
     if (viewBtn && !viewBtn.dataset.bound) {
       viewBtn.dataset.bound = '1';
       viewBtn.addEventListener('click', () => {
+        const curCustom = safeUrl(profile.resume_url);
+        const curPdf = curCustom || '/api/resume/pdf';
+        const curDl = curCustom || '/api/resume/download';
         const mobile = !finePointer || innerWidth < 768;
-        if (mobile && !customResume) { location.href = '/resume'; return; }
-        openModal(resumePdfUrl, `${p.name || 'Armuri Pradeep'} — Resume`, {
+        if (mobile && !curCustom) { location.href = '/resume'; return; }
+        openModal(curPdf, `${profile.name || 'ARMURI PRADEEP'} — Resume`, {
           isPdf: true,
-          openUrl: customResume || '/resume',
-          openLabel: customResume ? 'Open' : 'Full Page',
-          downloadUrl: resumeDownloadUrl,
+          allowDownload: true,
+          openUrl: curCustom || '/resume',
+          openLabel: curCustom ? 'Open' : 'Full Page',
+          downloadUrl: curDl,
         });
       });
     }
@@ -869,7 +907,7 @@
     });
   }
 
-  // ================================================================ MODAL (certificate & resume viewer)
+  // ================================================================ MODAL (VIEW-ONLY CERTIFICATES; ONLY RESUME DOWNLOADABLE)
   const modal = $('#modal');
   const modalZoom = $('#modalZoom');
   const setZoom = (on) => {
@@ -881,27 +919,47 @@
 
   function openModal(url, title, opts = {}) {
     const isPdf = opts.isPdf ?? /\.pdf$/i.test(url);
+    const allowDownload = Boolean(opts.allowDownload);
     const mobile = !finePointer || innerWidth < 768;
-    if (isPdf && mobile) { window.open(opts.openUrl || url, '_blank', 'noopener'); return; } // mobile browsers can't embed PDFs reliably
+    if (isPdf && mobile && allowDownload) { window.open(opts.openUrl || url, '_blank', 'noopener'); return; }
     $('#modalTitle').textContent = title || 'Document';
     const openBtn = $('#modalOpen');
-    openBtn.href = opts.openUrl || url;
-    openBtn.textContent = opts.openLabel || (isPdf ? 'Open' : 'Open HD');
     const dlBtn = $('#modalDownload');
-    dlBtn.href = opts.downloadUrl || url;
-    dlBtn.classList.remove('hidden');
+    // ONLY Resume gets Download / Open buttons; all certificates & images are strictly View-Only!
+    if (allowDownload) {
+      openBtn.href = opts.openUrl || url;
+      openBtn.textContent = opts.openLabel || 'Open';
+      openBtn.classList.remove('hidden');
+      dlBtn.href = opts.downloadUrl || url;
+      dlBtn.classList.remove('hidden');
+    } else {
+      openBtn.classList.add('hidden');
+      dlBtn.classList.add('hidden');
+    }
     const body = $('#modalBody');
     body.classList.remove('zoomed', 'has-iframe');
     if (isPdf) {
       modalZoom?.classList.add('hidden');
       body.classList.add('has-iframe');
-      const f = document.createElement('iframe'); f.src = url; f.title = title || 'Document'; body.replaceChildren(f);
+      const f = document.createElement('iframe');
+      f.src = allowDownload ? url : `${url}#toolbar=0&navpanes=0&view=FitH`;
+      f.title = title || 'Document';
+      body.replaceChildren(f);
     } else {
       modalZoom?.classList.remove('hidden');
       setZoom(false);
-      const img = new Image(); img.src = url; img.alt = title || 'Certificate HD';
+      const wrap = document.createElement('div');
+      wrap.className = 'modal-view-wrap';
+      const img = new Image();
+      img.src = url;
+      img.alt = title || 'Certificate HD';
+      img.draggable = false;
       img.addEventListener('click', () => setZoom(!body.classList.contains('zoomed')));
-      body.replaceChildren(img);
+      const wm = document.createElement('div');
+      wm.className = 'modal-watermark';
+      wm.innerHTML = '<span>ARMURI PRADEEP · VIEW ONLY</span>';
+      wrap.append(img, wm);
+      body.replaceChildren(wrap);
     }
     modal.classList.add('open'); modal.setAttribute('aria-hidden', 'false'); document.body.style.overflow = 'hidden';
     $('#modalClose').focus();
@@ -915,9 +973,76 @@
   modal.addEventListener('click', (e) => { if (e.target === modal) closeModal(); });
   document.addEventListener('click', (e) => {
     const v = e.target.closest('[data-view]');
-    if (v) { const u = safeUrl(v.dataset.view); if (u) openModal(u, v.dataset.title); }
+    if (v) { const u = safeUrl(v.dataset.view); if (u) openModal(u, v.dataset.title, { allowDownload: false }); }
     const c = e.target.closest('[data-copy]');
     if (c) { navigator.clipboard?.writeText(c.dataset.copy).then(() => toast('Copied to clipboard ✓'), () => toast(c.dataset.copy)); }
+  });
+
+  // ================================================================ PRIVACY & ANTI-SCREENSHOT SHIELD
+  const curtain = $('#privacyCurtain');
+  let curtainTimer = null;
+  function flashPrivacy(durationMs = 2200) {
+    if (!curtain) return;
+    document.body.classList.add('privacy-blur');
+    curtain.classList.add('active');
+    curtain.setAttribute('aria-hidden', 'false');
+    clearTimeout(curtainTimer);
+    curtainTimer = setTimeout(() => {
+      curtain.classList.remove('active');
+      curtain.setAttribute('aria-hidden', 'true');
+      document.body.classList.remove('privacy-blur');
+    }, durationMs);
+  }
+
+  const isEditable = (el) => el && /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName);
+  document.addEventListener('contextmenu', (e) => {
+    if (!isEditable(e.target)) { e.preventDefault(); toast('View-only protected — only Resume can be downloaded'); }
+  });
+  document.addEventListener('dragstart', (e) => {
+    if (!isEditable(e.target)) e.preventDefault();
+  });
+  document.addEventListener('copy', (e) => {
+    if (!isEditable(e.target)) { e.preventDefault(); toast('Copying is disabled on protected portfolio content'); }
+  });
+  document.addEventListener('keydown', (e) => {
+    const key = (e.key || '').toLowerCase();
+    const mod = e.ctrlKey || e.metaKey;
+    if (key === 'printscreen' || e.keyCode === 44) {
+      e.preventDefault();
+      navigator.clipboard?.writeText('').catch(() => {});
+      flashPrivacy(2600);
+      return;
+    }
+    // Block Ctrl/Cmd+S (save), Ctrl/Cmd+P (print), Ctrl/Cmd+U (source), Shift+S / macOS 3/4/5 screenshot combos
+    if ((mod && (key === 's' || key === 'p' || key === 'u')) || (mod && e.shiftKey && ['s', '3', '4', '5'].includes(key))) {
+      e.preventDefault();
+      flashPrivacy(2200);
+    }
+  });
+  document.addEventListener('keyup', (e) => {
+    if ((e.key || '').toLowerCase() === 'printscreen' || e.keyCode === 44) {
+      navigator.clipboard?.writeText('').catch(() => {});
+      flashPrivacy(2600);
+    }
+  });
+  // Blur protected content when window loses focus (e.g. Snipping Tool / screen-capture app switch)
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) {
+      document.body.classList.add('privacy-blur');
+      curtain?.classList.add('active');
+    } else {
+      curtain?.classList.remove('active');
+      document.body.classList.remove('privacy-blur');
+    }
+  });
+  addEventListener('blur', () => {
+    if (!document.activeElement || document.activeElement.tagName !== 'IFRAME') {
+      document.body.classList.add('privacy-blur');
+    }
+  });
+  addEventListener('focus', () => {
+    document.body.classList.remove('privacy-blur');
+    curtain?.classList.remove('active');
   });
 
   // ================================================================ CONTACT FORM

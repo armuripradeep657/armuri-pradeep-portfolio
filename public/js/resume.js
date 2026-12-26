@@ -114,7 +114,7 @@
             const f = safeUrl(c.file_url);
             return `<li>
               <div class="r-row">
-                <div><strong>${esc(c.title)}</strong>${c.badge ? `<span class="r-badge">${esc(c.badge)}</span>` : ''}${c.issuer ? ` — ${esc(c.issuer)}` : ''}${f ? `<a class="r-cert-link no-print" href="${esc(f)}" target="_blank" rel="noopener">View PDF ↗</a>` : ''}</div>
+                <div><strong>${esc(c.title)}</strong>${c.badge ? `<span class="r-badge">${esc(c.badge)}</span>` : ''}${c.issuer ? ` — ${esc(c.issuer)}` : ''}</div>
                 ${c.date ? `<span class="r-date">${esc(c.date)}</span>` : ''}
               </div>
               ${c.details || c.credential_id ? `<div class="r-cert-meta">${esc([c.details, c.credential_id ? `ID: ${c.credential_id}` : ''].filter(Boolean).join(' · '))}</div>` : ''}
@@ -131,7 +131,7 @@
             const f = safeUrl(a.file_url);
             return `<li>
               <div class="r-row">
-                <div><strong>${esc(a.title)}</strong>${a.organizer ? ` — ${esc(a.organizer)}` : ''}${f ? `<a class="r-cert-link no-print" href="${esc(f)}" target="_blank" rel="noopener">View Certificate ↗</a>` : ''}</div>
+                <div><strong>${esc(a.title)}</strong>${a.organizer ? ` — ${esc(a.organizer)}` : ''}</div>
                 ${a.date ? `<span class="r-date">${esc(a.date)}</span>` : ''}
               </div>
               ${a.details ? `<div class="r-cert-meta">${esc(a.details)}</div>` : ''}
