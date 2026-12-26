@@ -543,7 +543,7 @@
     if (photo) {
       const img = new Image();
       img.alt = p.name || 'Profile photo';
-      img.src = photo;
+      img.src = photo === '/certs/profile-cutout.png' ? '/certs/profile-cutout.png?v=4' : photo;
       img.decoding = 'async';
       img.draggable = false;
       $('#avatar').replaceChildren(img);

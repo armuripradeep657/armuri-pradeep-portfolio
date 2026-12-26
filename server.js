@@ -112,12 +112,17 @@ app.use(
   express.static(path.join(PUBLIC_DIR, 'certs'), {
     index: false,
     dotfiles: 'deny',
-    maxAge: '7d',
-    setHeaders: (res) => {
+    maxAge: 0,
+    setHeaders: (res, filePath) => {
       res.set('Content-Disposition', 'inline');
       res.set('X-Content-Type-Options', 'nosniff');
       res.set('X-Robots-Tag', 'noindex, noarchive, noimageindex');
       res.set('Cross-Origin-Resource-Policy', 'same-origin');
+      if (/profile-cutout\.png$/i.test(filePath)) {
+        res.set('Cache-Control', 'no-cache, must-revalidate');
+      } else {
+        res.set('Cache-Control', 'public, max-age=86400');
+      }
     },
   }),
 );
@@ -654,7 +659,16 @@ app.get(['/resume', '/resume/'], (req, res) => {
   res.set('Cache-Control', 'no-cache');
   res.sendFile('resume.html', { root: PUBLIC_DIR });
 });
-app.use(express.static(PUBLIC_DIR, { index: 'index.html', extensions: ['html'], maxAge: PROD ? '1h' : 0 }));
+app.use(
+  express.static(PUBLIC_DIR, {
+    index: 'index.html',
+    extensions: ['html'],
+    maxAge: 0,
+    setHeaders: (res, fp) => {
+      if (/\.(html|css|js)$/i.test(fp)) res.set('Cache-Control', 'no-cache, must-revalidate');
+    },
+  }),
+);
 
 app.use('/api', (req, res) => res.status(404).json({ error: 'Not found' }));
 app.use((req, res) => res.status(404).sendFile('404.html', { root: PUBLIC_DIR }));

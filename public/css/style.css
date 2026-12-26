@@ -237,50 +237,50 @@ body.ready .i7 { transition-delay: .85s; }
 .hero-visual { display: flex; align-items: flex-end; justify-content: center; position: relative; }
 /* Borderless, Frameless Transparent Cutout Portrait with Purple Neon Backlight */
 .hero-cutout {
-  position: relative; width: clamp(280px, 37vw, 470px);
+  position: relative; width: clamp(320px, 42vw, 540px);
   display: flex; align-items: flex-end; justify-content: center;
   background: transparent; border: 0; box-shadow: none; overflow: visible;
   isolation: isolate;
 }
 .neon-backlight {
-  position: absolute; inset: 4% 2% 6% 2%; z-index: 0; pointer-events: none;
+  position: absolute; inset: -6% -8% 2% -8%; z-index: 0; pointer-events: none;
   border-radius: 50%;
-  background: radial-gradient(circle at 50% 44%,
-    rgba(168, 85, 247, .82) 0%,
-    rgba(124, 58, 237, .58) 34%,
-    rgba(123, 97, 255, .28) 58%,
-    transparent 76%);
-  filter: blur(42px);
+  background: radial-gradient(circle at 50% 45%,
+    rgba(168, 85, 247, .75) 0%,
+    rgba(124, 58, 237, .48) 32%,
+    rgba(123, 97, 255, .20) 54%,
+    transparent 72%);
+  filter: blur(50px);
   animation: neonPulse 6s ease-in-out infinite;
 }
 @keyframes neonPulse {
-  0%, 100% { transform: scale(1); opacity: .92; }
-  50% { transform: scale(1.07); opacity: 1; }
+  0%, 100% { transform: scale(1); opacity: .88; }
+  50% { transform: scale(1.06); opacity: 1; }
 }
 .neon-slash {
   position: absolute; z-index: 0; pointer-events: none; border-radius: 999px;
   transform: rotate(-34deg);
-  background: linear-gradient(180deg, rgba(192, 132, 252, .85), rgba(124, 58, 237, .55) 60%, transparent);
-  box-shadow: 0 0 26px rgba(139, 92, 246, .75);
-  opacity: .72;
+  background: linear-gradient(180deg, rgba(192, 132, 252, .75), rgba(124, 58, 237, .45) 55%, transparent);
+  box-shadow: 0 0 24px rgba(139, 92, 246, .65);
+  filter: blur(2px);
+  opacity: .5;
 }
-.neon-slash.s1 { width: 22px; height: 68%; right: 6%; top: 10%; }
-.neon-slash.s2 { width: 10px; height: 48%; right: 16%; top: 24%; opacity: .52; }
-.neon-slash.s3 { width: 12px; height: 36%; left: 6%; bottom: 22%; opacity: .48; }
+.neon-slash.s1 { width: 18px; height: 54%; right: 12%; top: 14%; }
+.neon-slash.s2 { width: 9px; height: 38%; right: 20%; top: 26%; opacity: .38; }
+.neon-slash.s3 { width: 10px; height: 30%; left: 12%; bottom: 24%; opacity: .34; }
+[data-theme="light"] .neon-backlight { opacity: .55; }
+[data-theme="light"] .neon-slash { opacity: .28; }
 .cutout-figure {
   position: relative; z-index: 2; width: 100%; display: flex; justify-content: center; align-items: flex-end;
-  background: transparent; border: 0;
+  background: transparent; border: 0; overflow: visible;
   font-family: var(--display); font-size: clamp(4rem, 9vw, 6.5rem); font-weight: 700;
 }
 .cutout-figure span { background: var(--grad); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .cutout-figure img {
   width: 100%; height: auto; display: block; object-fit: contain;
   background: transparent; border: 0; border-radius: 0; box-shadow: none;
-  /* Contour-hugging purple neon backlight right behind hair & shoulders */
-  filter: drop-shadow(0 0 22px rgba(168, 85, 247, .75)) drop-shadow(0 0 56px rgba(124, 58, 237, .55));
-  /* Natural bottom torso blend into the background */
-  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 76%, transparent 99%);
-  mask-image: linear-gradient(to bottom, #000 0%, #000 76%, transparent 99%);
+  /* Pure contour-only purple neon backlight — NO mask-image so Chrome NEVER clips a box! */
+  filter: drop-shadow(0 0 22px rgba(168, 85, 247, .72)) drop-shadow(0 0 46px rgba(124, 58, 237, .48));
   pointer-events: none; -webkit-user-drag: none; user-select: none; -webkit-touch-callout: none;
   transition: transform .6s var(--ease);
 }
