@@ -63,7 +63,10 @@ function hydrateDbFromSnapshot(db, snap) {
     if (Array.isArray(snap.profile) && snap.profile.length) {
       db.exec('DELETE FROM profile');
       const st = db.prepare('INSERT INTO profile (key, value) VALUES (?, ?)');
-      for (const r of snap.profile) st.run(r.key, r.value ?? '');
+      for (const r of snap.profile) {
+        const val = r.key === 'photo' && r.value === '/certs/profile-photo.webp' ? '/certs/profile-photo.jpg' : (r.value ?? '');
+        st.run(r.key, val);
+      }
     }
     if (Array.isArray(snap.messages)) {
       db.exec('DELETE FROM messages');
