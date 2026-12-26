@@ -64,7 +64,9 @@ function hydrateDbFromSnapshot(db, snap) {
       db.exec('DELETE FROM profile');
       const st = db.prepare('INSERT INTO profile (key, value) VALUES (?, ?)');
       for (const r of snap.profile) {
-        const val = r.key === 'photo' && r.value === '/certs/profile-photo.webp' ? '/certs/profile-photo.jpg' : (r.value ?? '');
+        const val = r.key === 'photo' && (r.value === '/certs/profile-photo.webp' || r.value === '/certs/profile-photo.jpg')
+          ? '/certs/profile-cutout.png'
+          : (r.value ?? '');
         st.run(r.key, val);
       }
     }

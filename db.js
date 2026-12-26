@@ -123,7 +123,7 @@ function seed() {
       degree: 'B.Tech CSE — Artificial Intelligence',
       batch: '2024 – 2028',
       current_year: '3rd Year',
-      photo: '/certs/profile-photo.jpg',
+      photo: '/certs/profile-cutout.png',
       resume_url: '',
       github: 'https://github.com/armuripradeep657',
       linkedin: '',
